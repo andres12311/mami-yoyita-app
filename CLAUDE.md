@@ -74,7 +74,7 @@ firebase deploy --only storage
 
 1. **`pedidos/{pedidoId}`** *(lectura y escritura solo cuentas del negocio)*
    - `internalId`: normalmente `new-<timestamp_ms>`
-   - `Unnamed: 0`: número secuencial de orden del día (`maxOrder + 1`), asignado automáticamente en `src/App.jsx` (`handleNewPedido`) y no editable en el modal.
+   - `Unnamed: 0`: número de orden del día: el primero libre entre los pedidos activos (llena huecos), asignado automáticamente en `src/App.jsx` (`getNextOrderNumber`) y no editable en el modal.
    - `fechaEntrega`: string `YYYY-MM-DD` (zona horaria Colombia `America/Bogota`).
    - Campos de texto: `Pedido` (≤200), `nombre cliente` (≤150), `Direccion` (≤300), `Telefono` (≤25), `telefonoReceptor`, `Hora entrega` (≤30), `Ingredientes` (≤1000), `ingredientesProduccion`.
    - Campos numéricos: `precioDesayuno` (0..50M), `precioDomicilio` (0..5M).
