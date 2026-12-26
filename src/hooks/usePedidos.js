@@ -1,24 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { collection, onSnapshot, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { logger } from '../utils/logger';
 
 export const usePedidos = (isAuthenticated) => {
-  const [pedidos, setPedidos] = useState([]);
+  const [todosPedidos, setTodosPedidos] = useState([]);
   const [produccionManual, setProduccionManual] = useState({});
   const [gastosDetalle, setGastosDetalle] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!isAuthenticated) {
-      setPedidos([]);
+      setTodosPedidos([]);
       setLoading(false);
       return;
     }
 
     const unsubscribe = onSnapshot(collection(db, "pedidos"), (snapshot) => {
       const data = snapshot.docs.map(doc => ({ ...doc.data(), internalId: doc.id }));
-      setPedidos(data);
+      setTodosPedidos(data);
       setLoading(false);
     }, (error) => {
       // Si hay error de conexión, no borrar los pedidos que ya teníamos cargados
@@ -55,5 +55,9 @@ export const usePedidos = (isAuthenticated) => {
     return () => unsubscribe();
   }, [isAuthenticated]);
 
-  return { pedidos, setPedidos, produccionManual, setProduccionManual, gastosDetalle, setGastosDetalle, loading };
+  // Los pedidos en papelera quedan fuera de listas, producción y contabilidad
+  const pedidos = useMemo(() => todosPedidos.filter(p => p.eliminado !== true), [todosPedidos]);
+  const pedidosEliminados = useMemo(() => todosPedidos.filter(p => p.eliminado === true), [todosPedidos]);
+
+  return { pedidos, pedidosEliminados, produccionManual, setProduccionManual, gastosDetalle, setGastosDetalle, loading };
 };

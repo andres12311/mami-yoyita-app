@@ -22,17 +22,19 @@ import AccountingModal from './components/Modals/AccountingModal';
 import SummaryModal from './components/Modals/SummaryModal';
 import ExpenseModal from './components/Modals/ExpenseModal';
 import DeliveryExportModal from './components/Modals/DeliveryExportModal';
+import TrashModal from './components/Modals/TrashModal';
 import PinModal from './components/Modals/PinModal';
 import CatalogAdminPage from './components/CatalogAdminPage';
 
 // Services
-import { savePedidoCloud, deletePedidoCloud, saveConfigCloud } from './services/firebaseService';
+import { savePedidoCloud, deletePedidoCloud, restorePedidoCloud, saveConfigCloud } from './services/firebaseService';
 import { sortableTime } from './utils/formatters';
 
 function App() {
   const { isAuthenticated, loading: authLoading, error: authError, login, logout } = useAuth();
   const { 
     pedidos, 
+    pedidosEliminados,
     produccionManual, 
     gastosDetalle, 
     setGastosDetalle 
@@ -51,6 +53,7 @@ function App() {
   const [showAccounting, setShowAccounting] = useState(false);
   const [showExpenses, setShowExpenses] = useState(false);
   const [showDeliveryExport, setShowDeliveryExport] = useState(false);
+  const [showTrash, setShowTrash] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
 
   // View Mode: Operativo vs Admin
@@ -146,6 +149,41 @@ function App() {
     }
   };
 
+  const handleDeletePedido = async (id) => {
+    try {
+      await deletePedidoCloud(id);
+    } catch (err) {
+      alert('⚠️ No se pudo eliminar el pedido. Revisa tu conexión e intenta de nuevo.');
+    }
+  };
+
+  // Solo cuenta pedidos activos: el número del último pedido eliminado se reutiliza
+  const getNextOrderNumber = (fecha) => {
+    const maxOrder = pedidos.filter(p => p.fechaEntrega === fecha).reduce((max, p) => {
+      const num = Number(p['Unnamed: 0']);
+      return !isNaN(num) && num > max ? num : max;
+    }, 0);
+    return maxOrder + 1;
+  };
+
+  const handleRestorePedido = async (id) => {
+    const pedido = pedidosEliminados.find(p => p.internalId === id);
+    if (!pedido) return;
+    // Si otro pedido del mismo día ya tomó su número, recibe el siguiente libre
+    const numeroOcupado = pedidos.some(p =>
+      p.fechaEntrega === pedido.fechaEntrega && Number(p['Unnamed: 0']) === Number(pedido['Unnamed: 0'])
+    );
+    const nuevoNumero = numeroOcupado ? getNextOrderNumber(pedido.fechaEntrega) : null;
+    try {
+      await restorePedidoCloud(id, nuevoNumero);
+      if (nuevoNumero) {
+        alert(`El número #${pedido['Unnamed: 0']} ya lo tiene otro pedido. Este quedó restaurado como #${nuevoNumero}.`);
+      }
+    } catch (err) {
+      alert('⚠️ No se pudo restaurar el pedido. Revisa tu conexión e intenta de nuevo.');
+    }
+  };
+
   const handleWhatsApp = (pedido) => {
     const phone = (pedido.Telefono || '').replace(/\D/g, '');
     if (!phone) {
@@ -157,14 +195,9 @@ function App() {
   };
 
   const handleNewPedido = () => {
-    const dayOrders = pedidos.filter(p => p.fechaEntrega === selectedDate);
-    const maxOrder = dayOrders.reduce((max, p) => {
-      const num = Number(p['Unnamed: 0']);
-      return !isNaN(num) && num > max ? num : max;
-    }, 0);
     setEditingPedido({ 
       internalId: `new-${Date.now()}`, 
-      'Unnamed: 0': maxOrder + 1, 
+      'Unnamed: 0': getNextOrderNumber(selectedDate), 
       Pedido: '', 
       'nombre cliente': '', 
       Direccion: '', 
@@ -223,6 +256,8 @@ function App() {
         setSortConfig={setSortConfig}
         onNewPedido={handleNewPedido}
         setShowDeliveryExport={setShowDeliveryExport}
+        setShowTrash={setShowTrash}
+        trashCount={pedidosEliminados.length}
         viewMode={viewMode}
         isAdmin={isAdmin}
         onToggleViewMode={handleToggleViewMode}
@@ -244,7 +279,7 @@ function App() {
             pedido={pedido}
             onWhatsApp={handleWhatsApp}
             onEdit={setEditingPedido}
-            onDelete={deletePedidoCloud}
+            onDelete={handleDeletePedido}
             onUpdateStatus={handleUpdateStatus}
             onSavePedido={savePedidoCloud}
           />
@@ -302,6 +337,13 @@ function App() {
         onClose={() => setShowDeliveryExport(false)} 
         displayPedidos={displayPedidos}
         selectedDate={selectedDate}
+      />
+
+      <TrashModal 
+        isOpen={showTrash} 
+        onClose={() => setShowTrash(false)} 
+        pedidosEliminados={pedidosEliminados}
+        onRestore={handleRestorePedido}
       />
 
       <PinModal 

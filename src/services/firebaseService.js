@@ -1,4 +1,4 @@
-import { doc, setDoc, deleteDoc, writeBatch, collection } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, deleteField, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
 import { logger } from '../utils/logger';
 
@@ -100,16 +100,40 @@ export const savePedidoCloud = async (pedido) => {
   }
 };
 
+// Validar que el ID no contenga paths maliciosos
+const assertValidPedidoId = (id) => {
+  if (typeof id !== 'string' || !id || id.includes('/') || id.includes('..') || id.length > 100) {
+    throw new Error('ID de pedido inválido');
+  }
+};
+
+// Borrado lógico: el pedido va a la papelera, nunca se destruye el documento.
+// firestore.rules permite por separado los cambios de papelera.
 export const deletePedidoCloud = async (id) => {
   try {
     checkRateLimit();
-    // Validar que el ID no contenga paths maliciosos
-    if (typeof id !== 'string' || id.includes('/') || id.includes('..') || id.length > 100) {
-      throw new Error('ID de pedido inválido');
-    }
-    await deleteDoc(doc(db, "pedidos", id));
+    assertValidPedidoId(id);
+    await updateDoc(doc(db, "pedidos", id), {
+      eliminado: true,
+      eliminadoAt: new Date().toISOString()
+    });
   } catch (err) {
-    logger.error("Error al eliminar pedido:", err);
+    logger.error("Error al enviar pedido a la papelera:", err);
+    throw err;
+  }
+};
+
+export const restorePedidoCloud = async (id, nuevoNumero = null) => {
+  try {
+    checkRateLimit();
+    assertValidPedidoId(id);
+    await updateDoc(doc(db, "pedidos", id), {
+      eliminado: deleteField(),
+      eliminadoAt: deleteField(),
+      ...(nuevoNumero ? { 'Unnamed: 0': nuevoNumero } : {})
+    });
+  } catch (err) {
+    logger.error("Error al restaurar pedido:", err);
     throw err;
   }
 };
