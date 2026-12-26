@@ -1,10 +1,21 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Catálogo: cualquier usuario autenticado puede subir imágenes
+    // Cuentas del negocio (UID de Firebase Authentication).
+    // Una cuenta que no esté en esta lista NO ve ni modifica nada privado.
+    // Mantener igual en firestore.rules y storage.rules.
+    function isStaff() {
+      return request.auth != null && request.auth.uid in [
+        'vdyNhJjlCjcLDQ0eqT9ID8jILOH2', // admin@mamiyoyita.com
+        'lX7xeWTh2Lb5PsVaqwxFlHU8Asf2', // jareytoro11
+        '6FAUh5hG2LhKAKNzP9dLuzytI4y2'  // juan.rey2
+      ];
+    }
+
+    // Catálogo: solo las cuentas del negocio pueden subir imágenes
     match /catalogo/{allPaths=**} {
       allow read: if true;
-      allow write: if request.auth != null
+      allow write: if isStaff()
         && request.resource.size < 5 * 1024 * 1024  // Max 5MB
         && request.resource.contentType.matches('image/.*');
     }

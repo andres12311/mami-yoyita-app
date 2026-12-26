@@ -6,9 +6,15 @@ service cloud.firestore {
     // FUNCIONES DE VALIDACIÓN
     // ═══════════════════════════════════════════
     
-    // Verificar que el usuario está autenticado
-    function isAuthenticated() {
-      return request.auth != null;
+    // Cuentas del negocio (UID de Firebase Authentication).
+    // Una cuenta que no esté en esta lista NO ve ni modifica nada privado.
+    // Mantener igual en firestore.rules y storage.rules.
+    function isStaff() {
+      return request.auth != null && request.auth.uid in [
+        'vdyNhJjlCjcLDQ0eqT9ID8jILOH2', // admin@mamiyoyita.com
+        'lX7xeWTh2Lb5PsVaqwxFlHU8Asf2', // jareytoro11
+        '6FAUh5hG2LhKAKNzP9dLuzytI4y2'  // juan.rey2
+      ];
     }
     
     // Validar que un string no sea excesivamente largo (anti-payload bombing)
@@ -25,36 +31,45 @@ service cloud.firestore {
     // PEDIDOS: validación estricta de campos
     // ═══════════════════════════════════════════
     match /pedidos/{pedidoId} {
-      // Solo lectura si está autenticado
-      allow read: if isAuthenticated();
-      
-      // Escritura con validación de datos
-      allow create, update: if isAuthenticated()
-        // Validar que el documento no exceda un tamaño razonable
-        && request.resource.data.keys().size() <= 25
-        // Validar campos de texto (anti-injection, anti-payload)
-        && isValidString(request.resource.data.get('Pedido', ''), 200)
-        && isValidString(request.resource.data.get('nombre cliente', ''), 150)
-        && isValidString(request.resource.data.get('Direccion', ''), 300)
-        && isValidString(request.resource.data.get('Telefono', ''), 25)
-        && isValidString(request.resource.data.get('Ingredientes', ''), 1000)
-        && isValidString(request.resource.data.get('Hora entrega', ''), 30)
-        // Validar campos numéricos (prevenir valores absurdos)
-        && isValidNumber(request.resource.data.get('precioDesayuno', 0), 0, 50000000)
-        && isValidNumber(request.resource.data.get('precioDomicilio', 0), 0, 5000000);
-      
-      // Eliminar solo si está autenticado
-      allow delete: if isAuthenticated();
+      function isValidPedido() {
+        return request.resource.data.keys().size() <= 25
+          // Validar campos de texto (anti-injection, anti-payload)
+          && isValidString(request.resource.data.get('Pedido', ''), 200)
+          && isValidString(request.resource.data.get('nombre cliente', ''), 150)
+          && isValidString(request.resource.data.get('Direccion', ''), 300)
+          && isValidString(request.resource.data.get('Telefono', ''), 25)
+          && isValidString(request.resource.data.get('Ingredientes', ''), 1000)
+          && isValidString(request.resource.data.get('Hora entrega', ''), 30)
+          // Validar campos numéricos (prevenir valores absurdos)
+          && isValidNumber(request.resource.data.get('precioDesayuno', 0), 0, 50000000)
+          && isValidNumber(request.resource.data.get('precioDomicilio', 0), 0, 5000000);
+      }
+
+      // Enviar a papelera o restaurar (al restaurar puede cambiar el número de orden).
+      // Va aparte para que también funcione con pedidos antiguos.
+      function isTrashChange() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['eliminado', 'eliminadoAt', 'Unnamed: 0'])
+          && request.resource.data.get('eliminado', false) is bool
+          && isValidString(request.resource.data.get('eliminadoAt', ''), 40);
+      }
+
+      allow read: if isStaff();
+      allow create: if isStaff() && isValidPedido();
+      allow update: if isStaff() && (isValidPedido() || isTrashChange());
+
+      // Nadie borra definitivamente desde la app: se usa la papelera
+      allow delete: if false;
     }
     
     // ═══════════════════════════════════════════
     // CONFIG: producción, gastos, etc.
     // ═══════════════════════════════════════════
     match /config/{configDoc} {
-      allow read: if isAuthenticated();
+      allow read: if isStaff();
       
       // Limitar tamaño del documento de configuración
-      allow write: if isAuthenticated()
+      allow write: if isStaff()
         && request.resource.data.keys().size() <= 400;
     }
     
@@ -65,11 +80,11 @@ service cloud.firestore {
       // Los clientes pueden leer el catálogo SIN autenticación
       allow read: if true;
       
-      // Solo usuarios autenticados pueden crear/editar/eliminar productos
-      allow create, update: if isAuthenticated()
+      // Solo las cuentas del negocio pueden crear/editar/eliminar productos
+      allow create, update: if isStaff()
         && request.resource.data.keys().size() <= 15;
       
-      allow delete: if isAuthenticated();
+      allow delete: if isStaff();
     }
     
     // ═══════════════════════════════════════════
@@ -77,7 +92,7 @@ service cloud.firestore {
     // ═══════════════════════════════════════════
     match /config/catalogo {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isStaff();
     }
     
     // ═══════════════════════════════════════════
