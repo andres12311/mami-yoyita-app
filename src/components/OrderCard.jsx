@@ -21,7 +21,7 @@ const OrderCard = ({ pedido, onWhatsApp, onEdit, onDelete, onUpdateStatus, onSav
 
   const handleDelete = () => {
     const clientName = pedido['nombre cliente'] || 'Sin nombre';
-    if (window.confirm(`⚠️ ¿Estás segura de eliminar el pedido #${pedido['Unnamed: 0']} de "${clientName}"?\n\nEsta acción no se puede deshacer.`)) {
+    if (window.confirm(`⚠️ ¿Estás segura de eliminar el pedido #${pedido['Unnamed: 0']} de "${clientName}"?\n\nQuedará en la papelera y podrás restaurarlo.`)) {
       onDelete(pedido.internalId);
     }
   };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart, Sparkles, BarChart3, TrendingUp, ClipboardList, Plus, Printer, Lock, Search, Share2, ShoppingBag, Shield, ShieldCheck } from 'lucide-react';
+import { Heart, Sparkles, BarChart3, TrendingUp, ClipboardList, Plus, Printer, Lock, Search, Share2, ShoppingBag, Shield, ShieldCheck, Trash2 } from 'lucide-react';
 
 const Header = ({ 
   setShowExpenses, 
@@ -14,6 +14,8 @@ const Header = ({
   setSortConfig,
   onNewPedido,
   setShowDeliveryExport,
+  setShowTrash,
+  trashCount = 0,
   viewMode,
   isAdmin,
   onToggleViewMode
@@ -65,6 +67,7 @@ const Header = ({
            <button className="btn-main" style={{background: '#0EA5E9'}} onClick={() => setShowDeliveryExport(true)}><Share2 size={20} /> Domicilios</button>
            <button className="btn-main" style={{background: '#EC4899'}} onClick={() => window.location.hash = '#/admin-catalogo'}><ShoppingBag size={20} /> Catálogo</button>
            <button className="btn-main" onClick={onNewPedido}><Plus size={20} /> Nuevo Pedido</button>
+           <button className="btn-icon" title={`Papelera (${trashCount})`} aria-label={`Papelera, ${trashCount} pedidos`} onClick={() => setShowTrash(true)}><Trash2 size={20} /></button>
            <button className="btn-icon" onClick={() => window.print()}><Printer size={22} /></button>
            <button className="btn-icon" title="Cerrar Sesión" onClick={logout}><Lock size={18} /></button>
         </div>
