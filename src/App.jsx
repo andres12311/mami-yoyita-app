@@ -157,13 +157,15 @@ function App() {
     }
   };
 
-  // Solo cuenta pedidos activos: el número del último pedido eliminado se reutiliza
+  // Primer número libre del día entre los pedidos activos: así se llenan los
+  // huecos de pedidos eliminados y la numeración queda seguida
   const getNextOrderNumber = (fecha) => {
-    const maxOrder = pedidos.filter(p => p.fechaEntrega === fecha).reduce((max, p) => {
-      const num = Number(p['Unnamed: 0']);
-      return !isNaN(num) && num > max ? num : max;
-    }, 0);
-    return maxOrder + 1;
+    const usados = new Set(
+      pedidos.filter(p => p.fechaEntrega === fecha).map(p => Number(p['Unnamed: 0']))
+    );
+    let numero = 1;
+    while (usados.has(numero)) numero++;
+    return numero;
   };
 
   const handleRestorePedido = async (id) => {
