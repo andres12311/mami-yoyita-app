@@ -42,7 +42,10 @@ service cloud.firestore {
           && isValidString(request.resource.data.get('Hora entrega', ''), 30)
           // Validar campos numéricos (prevenir valores absurdos)
           && isValidNumber(request.resource.data.get('precioDesayuno', 0), 0, 50000000)
-          && isValidNumber(request.resource.data.get('precioDomicilio', 0), 0, 5000000);
+          && isValidNumber(request.resource.data.get('precioDomicilio', 0), 0, 5000000)
+          // Pago recibido
+          && isValidNumber(request.resource.data.get('abono', 0), 0, 55000000)
+          && isValidString(request.resource.data.get('metodoPago', ''), 30);
       }
 
       // Enviar a papelera o restaurar (al restaurar puede cambiar el número de orden).
