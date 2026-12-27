@@ -1,6 +1,17 @@
 import React from 'react';
-import { Phone, Edit2, Trash2, Clock, MapPin, Share2, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
+import { Phone, Edit2, Trash2, Clock, MapPin, Share2, CheckCircle2, Loader2, AlertCircle, Wallet } from 'lucide-react';
 import { formatCurrency, formatTime12h } from '../utils/formatters';
+import { getPago } from '../utils/pedidos';
+
+const getPagoInfo = (pago, metodo) => {
+  switch (pago.estado) {
+    case 'pagado': return { texto: `Pagado${metodo ? ` · ${metodo}` : ''}`, color: '#047857', fondo: '#ECFDF5' };
+    case 'abono': return { texto: `Debe ${formatCurrency(pago.debe)}`, detalle: `Abonó ${formatCurrency(pago.abono)}${metodo ? ` · ${metodo}` : ''}`, color: '#B45309', fondo: '#FFFBEB' };
+    case 'pendiente': return { texto: `Debe ${formatCurrency(pago.debe)}`, color: '#B91C1C', fondo: '#FEF2F2' };
+    case 'sin-precio': return { texto: 'Falta el precio', color: '#475569', fondo: '#F1F5F9' };
+    default: return { texto: 'Pago sin registrar', color: '#475569', fondo: '#F1F5F9' };
+  }
+};
 
 const getStatusInfo = (status) => {
   switch(status) {
@@ -12,12 +23,23 @@ const getStatusInfo = (status) => {
 
 const OrderCard = ({ pedido, onWhatsApp, onEdit, onDelete, onUpdateStatus, onSavePedido }) => {
   const s = getStatusInfo(pedido.status);
+  const pago = getPago(pedido);
+  const pagoInfo = getPagoInfo(pago, pedido.metodoPago);
   const [movilLocal, setMovilLocal] = React.useState(pedido.movil || '');
   
   // Sincronizar si el pedido cambia externamente
   React.useEffect(() => {
     setMovilLocal(pedido.movil || '');
   }, [pedido.movil]);
+
+  const handlePagoTodo = async () => {
+    if (!window.confirm(`¿Registrar que ${pedido['nombre cliente'] || 'el cliente'} ya pagó todo (${formatCurrency(pago.total)})?`)) return;
+    try {
+      await onSavePedido({ ...pedido, abono: pago.total });
+    } catch (err) {
+      alert('⚠️ No se pudo registrar el pago. Revisa tu conexión e intenta de nuevo.');
+    }
+  };
 
   const handleDelete = () => {
     const clientName = pedido['nombre cliente'] || 'Sin nombre';
@@ -82,6 +104,18 @@ const OrderCard = ({ pedido, onWhatsApp, onEdit, onDelete, onUpdateStatus, onSav
             <div style={{flex: 1, textAlign: 'right', fontSize: '12px', fontWeight: 'bold', color: '#0369A1'}}>
               Envío: {formatCurrency(pedido.precioDomicilio)}
             </div>
+        </div>
+
+        {/* No se imprime: el papel puede ir con el regalo */}
+        <div className="no-print" style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', background: pagoInfo.fondo, color: pagoInfo.color, padding: '10px 14px', borderRadius: '15px', margin: '10px 0'}}>
+          <Wallet size={18} style={{flexShrink: 0}} />
+          <div style={{flex: '1 1 120px'}}>
+            <div style={{fontSize: '15px', fontWeight: '800'}}>{pagoInfo.texto}</div>
+            {pagoInfo.detalle && <div style={{fontSize: '12px', fontWeight: '600'}}>{pagoInfo.detalle}</div>}
+          </div>
+          {pago.debe > 0 && (
+            <button className="btn-main" style={{background: '#059669', padding: '8px 14px', fontSize: '12px', borderRadius: '12px'}} onClick={handlePagoTodo}>Pagó todo</button>
+          )}
         </div>
 
         <div className="info-group">

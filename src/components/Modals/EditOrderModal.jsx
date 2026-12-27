@@ -1,9 +1,14 @@
 import React from 'react';
 import { X, Save } from 'lucide-react';
+import TimePicker from '../TimePicker';
+import { formatCurrency } from '../../utils/formatters';
+import { getPago, METODOS_PAGO } from '../../utils/pedidos';
 
 const EditOrderModal = ({ editingPedido, setEditingPedido, onSave, catalogProducts = [] }) => {
   const [isSaving, setIsSaving] = React.useState(false);
   if (!editingPedido) return null;
+
+  const pago = getPago(editingPedido);
 
   const handleChange = (field, value) => {
     setEditingPedido({ ...editingPedido, [field]: value });
@@ -120,12 +125,9 @@ const EditOrderModal = ({ editingPedido, setEditingPedido, onSave, catalogProduc
 
           <div className="info-group">
             <label className="info-label">Hora Entrega</label>
-            <input 
-              className="premium-input" 
-              type="text"
-              value={editingPedido['Hora entrega'] || ''} 
-              onChange={e => handleChange('Hora entrega', e.target.value)} 
-              placeholder="Ej: 2:00 pm o 8:30 am"
+            <TimePicker
+              value={editingPedido['Hora entrega'] || ''}
+              onChange={hora => handleChange('Hora entrega', hora)}
             />
           </div>
 
@@ -198,6 +200,55 @@ const EditOrderModal = ({ editingPedido, setEditingPedido, onSave, catalogProduc
                   value={editingPedido.precioDomicilio || ''} 
                   onChange={e => handleNumericChange('precioDomicilio', e.target.value)} 
                 />
+              </div>
+            </div>
+
+            <div className="info-group" style={{background: '#F8FAFC', padding: '15px', borderRadius: '18px', gap: '12px'}}>
+              <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '8px'}}>
+                <span className="info-label">Pago</span>
+                <span style={{fontWeight: '700'}}>Valor del pedido: {formatCurrency(pago.total)}</span>
+              </div>
+              <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px'}}>
+                <div className="info-group" style={{minWidth: 0}}>
+                  <label className="info-label" htmlFor="pedido-abono" style={{fontSize: '12px'}}>Ha pagado ($)</label>
+                  <input
+                    id="pedido-abono"
+                    type="number"
+                    min="0"
+                    step="1000"
+                    className="premium-input"
+                    style={{width: '100%'}}
+                    value={editingPedido.abono || ''}
+                    placeholder="0"
+                    onChange={e => handleNumericChange('abono', e.target.value)}
+                  />
+                </div>
+                <div className="info-group" style={{minWidth: 0}}>
+                  <label className="info-label" htmlFor="pedido-metodo" style={{fontSize: '12px'}}>Medio de pago</label>
+                  <select
+                    id="pedido-metodo"
+                    className="premium-input"
+                    style={{width: '100%', cursor: 'pointer'}}
+                    value={editingPedido.metodoPago || ''}
+                    onChange={e => setEditingPedido({ ...editingPedido, metodoPago: e.target.value, abono: editingPedido.abono ?? 0 })}
+                  >
+                    <option value="">Sin elegir</option>
+                    {METODOS_PAGO.map(m => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px'}}>
+                <span style={{fontWeight: '800', color: pago.estado === 'pagado' ? '#047857' : '#B45309'}}>
+                  {pago.estado === 'pagado' && 'Pagado completo'}
+                  {(pago.estado === 'abono' || pago.estado === 'pendiente') && `Debe ${formatCurrency(pago.debe)}`}
+                  {pago.estado === 'sin-registrar' && 'Pago sin registrar'}
+                  {pago.estado === 'sin-precio' && 'Falta el precio'}
+                </span>
+                {pago.debe > 0 && (
+                  <button type="button" className="btn-main" style={{background: '#059669', padding: '10px 16px', fontSize: '13px'}} onClick={() => handleChange('abono', pago.total)}>
+                    Pagó todo
+                  </button>
+                )}
               </div>
             </div>
           </div>

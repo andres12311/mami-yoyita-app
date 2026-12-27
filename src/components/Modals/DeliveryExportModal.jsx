@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
 import { X, Download, Share2, MapPin, Clock, Phone } from 'lucide-react';
 import html2canvas from 'html2canvas';
-import { formatTime12h, sortableTime } from '../../utils/formatters';
+import { formatTime12h, sortableTime, formatCurrency } from '../../utils/formatters';
+import { getPago } from '../../utils/pedidos';
 
 const DeliveryExportModal = ({ isOpen, onClose, displayPedidos = [], selectedDate }) => {
   const exportRef = useRef(null);
@@ -80,7 +81,9 @@ const DeliveryExportModal = ({ isOpen, onClose, displayPedidos = [], selectedDat
           </div>
 
           <div style={{display: 'flex', flexDirection: 'column', gap: '20px'}}>
-            {sortedPedidos.map((p, index) => (
+            {sortedPedidos.map((p) => {
+              const pago = getPago(p);
+              return (
               <div key={p.internalId} style={{paddingBottom: '15px', borderBottom: '1px dashed #E2E8F0'}}>
                 <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px'}}>
                   <span style={{fontSize: '18px', fontWeight: '900', color: '#1E293B'}}>
@@ -101,8 +104,16 @@ const DeliveryExportModal = ({ isOpen, onClose, displayPedidos = [], selectedDat
                   <span>📞 {p.Telefono}</span>
                   {p.telefonoReceptor && <span>📱 Recibe: {p.telefonoReceptor}</span>}
                 </div>
+
+                {(pago.estado === 'abono' || pago.estado === 'pendiente') && (
+                  <div style={{marginLeft: '24px', marginTop: '6px', fontSize: '15px', fontWeight: '900', color: '#B91C1C'}}>COBRAR {formatCurrency(pago.debe)}</div>
+                )}
+                {pago.estado === 'pagado' && (
+                  <div style={{marginLeft: '24px', marginTop: '6px', fontSize: '14px', fontWeight: '800', color: '#047857'}}>PAGADO, no cobrar</div>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <div style={{marginTop: '25px', textAlign: 'center', fontSize: '12px', color: '#94A3B8'}}>

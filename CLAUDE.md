@@ -52,6 +52,7 @@ firebase deploy --only storage
 | **Tarjetas de métricas del día (pedidos, ventas, gastos, utilidad, contadores de estado)** | `src/components/Dashboard.jsx` |
 | **Tarjeta individual de pedido (estado, botón editar, eliminar, WhatsApp, datos mostrados)** | `src/components/OrderCard.jsx` |
 | **Papelera de pedidos (ver y restaurar eliminados)** | `src/components/Modals/TrashModal.jsx`, `src/hooks/usePedidos.js` |
+| **Pagos, abonos y aviso de duplicados** | `src/utils/pedidos.js`, `src/components/OrderCard.jsx`, `src/App.jsx` |
 | **Formulario de crear / editar pedido** | `src/components/Modals/EditOrderModal.jsx` |
 | **Lista exportable de domicilios en imagen PNG** | `src/components/Modals/DeliveryExportModal.jsx` |
 | **Resumen de producción e ingredientes / materias primas** | `src/components/Modals/SummaryModal.jsx`, `src/data/recipes.js`, `src/hooks/useStats.js` |
@@ -79,6 +80,8 @@ firebase deploy --only storage
    - Campos de texto: `Pedido` (≤200), `nombre cliente` (≤150), `Direccion` (≤300), `Telefono` (≤25), `telefonoReceptor`, `Hora entrega` (≤30), `Ingredientes` (≤1000), `ingredientesProduccion`.
    - Campos numéricos: `precioDesayuno` (0..50M), `precioDomicilio` (0..5M).
    - `status`: `'pendiente' | 'proceso' | 'listo'`.
+   - `abono` (número, lo recibido) y `metodoPago` (≤30): el estado del pago y la deuda se calculan con `getPago` (`src/utils/pedidos.js`) solo sobre `precioDesayuno`. **El domicilio (`precioDomicilio`) nunca se suma:** es una referencia para las fichas impresas. Si `abono` no existe es un pedido antiguo: "sin registrar".
+   - `Hora entrega` se elige con `src/components/TimePicker.jsx` y se guarda como `2:00 pm`.
    - `lastModifiedAt`: ISO timestamp.
    - `eliminado` (bool) y `eliminadoAt` (ISO): solo existen si el pedido está en la papelera.
    - **Cuidado con `firestore.rules`:** exige `request.resource.data.keys().size() <= 25` y valida tipos/longitudes. Si agregas campos nuevos a un pedido, revisa `firestore.rules` y `sanitizePedido` en `src/services/firebaseService.js`.

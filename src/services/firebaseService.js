@@ -23,8 +23,10 @@ const sanitizeNumber = (value, min = 0, max = 50000000) => {
 };
 
 const sanitizePedido = (pedido) => {
+  // isNew solo sirve en el formulario, no se guarda
+  const { isNew: _isNew, ...datos } = pedido;
   return {
-    ...pedido,
+    ...datos,
     'nombre cliente': sanitizeString(pedido['nombre cliente'], 150),
     Pedido: sanitizeString(pedido.Pedido, 200),
     Direccion: sanitizeString(pedido.Direccion, 300),
@@ -37,6 +39,11 @@ const sanitizePedido = (pedido) => {
     status: ['pendiente', 'proceso', 'listo'].includes(pedido.status) ? pedido.status : 'pendiente',
     movil: sanitizeString(pedido.movil || '', 10),
     ingredientesProduccion: sanitizeString(pedido.ingredientesProduccion || '', 500),
+    // Los pedidos antiguos no tienen pago registrado: no se les inventa uno
+    ...(pedido.abono === undefined || pedido.abono === null ? {} : {
+      abono: sanitizeNumber(pedido.abono, 0, 55000000),
+      metodoPago: sanitizeString(pedido.metodoPago || '', 30),
+    }),
   };
 };
 

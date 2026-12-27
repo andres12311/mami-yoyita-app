@@ -28,7 +28,8 @@ import CatalogAdminPage from './components/CatalogAdminPage';
 
 // Services
 import { savePedidoCloud, deletePedidoCloud, restorePedidoCloud, saveConfigCloud } from './services/firebaseService';
-import { sortableTime } from './utils/formatters';
+import { sortableTime, formatTime12h } from './utils/formatters';
+import { buscarDuplicados } from './utils/pedidos';
 
 function App() {
   const { isAuthenticated, loading: authLoading, error: authError, login, logout } = useAuth();
@@ -89,6 +90,7 @@ function App() {
           return (
             (p['nombre cliente'] || '').toLowerCase().includes(term) ||
             (p.Pedido || '').toLowerCase().includes(term) ||
+            (p.Direccion || '').toLowerCase().includes(term) ||
             (p.Ingredientes || '').toLowerCase().includes(term) ||
             (p['Unnamed: 0'] || '').toString().includes(term)
           );
@@ -210,6 +212,8 @@ function App() {
       ingredientesProduccion: '',
       precioDesayuno: 0, 
       precioDomicilio: 0, 
+      abono: 0,
+      metodoPago: '',
       fechaEntrega: selectedDate, 
       status: 'pendiente', 
       isNew: true 
@@ -280,7 +284,7 @@ function App() {
             key={pedido.internalId}
             pedido={pedido}
             onWhatsApp={handleWhatsApp}
-            onEdit={setEditingPedido}
+            onEdit={(p) => setEditingPedido({ ...p, isNew: false })}
             onDelete={handleDeletePedido}
             onUpdateStatus={handleUpdateStatus}
             onSavePedido={savePedidoCloud}
@@ -292,6 +296,14 @@ function App() {
         editingPedido={editingPedido} 
         setEditingPedido={setEditingPedido} 
         onSave={async () => { 
+          // Solo al crear: avisar si ya hay un pedido del mismo cliente ese día
+          if (!pedidos.some(p => p.internalId === editingPedido.internalId)) {
+            const duplicados = buscarDuplicados(editingPedido, pedidos);
+            if (duplicados.length > 0) {
+              const lista = duplicados.map(p => `• #${p['Unnamed: 0']} ${p['nombre cliente'] || 'Sin nombre'}: ${p.Pedido || 'Sin producto'}, ${formatTime12h(p['Hora entrega'])}`).join('\n');
+              if (!window.confirm(`⚠️ Posible pedido duplicado.\n\nEste cliente ya tiene pedido para el ${editingPedido.fechaEntrega}:\n${lista}\n\n¿Guardar este también?`)) return;
+            }
+          }
           try {
             await savePedidoCloud(editingPedido); 
             setEditingPedido(null); 
