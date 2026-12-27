@@ -163,6 +163,10 @@ body {
   box-shadow: 0 30px 60px -12px rgba(0,0,0,0.3); max-height: 90vh; overflow-y: auto;
 }
 
+/* Campos de formularios: nunca más anchos que su columna (evita scroll lateral en celular) */
+.modal-lux .info-group { min-width: 0; }
+.modal-lux .info-group .premium-input { width: 100%; min-width: 0; }
+
 @media print {
   .no-print { display: none !important; }
   .orders-grid { 
